@@ -1,0 +1,48 @@
+import { StyleSheet } from 'react-native';
+
+export const styles = StyleSheet.create({
+  container: { flex: 1, padding: 12, backgroundColor: '#f8f8f8' },
+  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
+  title: { fontSize: 24, fontWeight: '700', color: '#2c3e50' },
+  itemRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, backgroundColor: '#fff', borderRadius: 10, marginBottom: 8, paddingHorizontal: 12, elevation: 1, shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.1, shadowRadius: 2 },
+  itemTitle: { fontSize: 16, fontWeight: '600', color: '#34495e' },
+  itemSubtitle: { fontSize: 13, color: '#7f8c8d' },
+  actionsColumn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', minWidth: 100 },
+  smallButton: { padding: 8, borderWidth: 1, borderRadius: 8, borderColor: '#ccc', minWidth: 64, alignItems: 'center', marginHorizontal: 4 },
+  separator: { height: 1, backgroundColor: '#eee' },
+  modalContainer: { flex: 1, padding: 24, backgroundColor: '#f8f8f8' },
+  modalTitle: { fontSize: 20, fontWeight: '700', marginBottom: 16, color: '#2c3e50' },
+  input: { borderWidth: 1, borderColor: '#ddd', padding: 12, borderRadius: 8, marginBottom: 16, backgroundColor: '#fff' },
+  chatBubble: { padding: 12, borderRadius: 16, marginVertical: 6, marginHorizontal: 4, maxWidth: '80%' },
+  userBubble: { alignSelf: 'flex-end', backgroundColor: '#e6f7ff' },
+  botBubble: { alignSelf: 'flex-start', backgroundColor: '#f3f3f3' },
+  chatInput: { flex: 1, borderWidth: 1, borderColor: '#ddd', padding: 12, borderRadius: 25, marginRight: 8, backgroundColor: '#fff' },
+  messageBox: {
+    position: 'absolute',
+    top: '40%',
+    left: '10%',
+    right: '10%',
+    backgroundColor: 'white',
+    padding: 20,
+    borderRadius: 10,
+    elevation: 5,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
+  },
+  messageText: {
+    fontSize: 16,
+    marginBottom: 10,
+    textAlign: 'center',
+  },
+  messageButton: {
+    padding: 10,
+    backgroundColor: '#3498db',
+    borderRadius: 5,
+  },
+  messageButtonText: {
+    color: 'white',
+    textAlign: 'center',
+  },
+});

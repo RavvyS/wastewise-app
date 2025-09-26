@@ -68,7 +68,7 @@ export default function AddRecyclingCenterScreen({ navigation, route }) {
       hours[day] = {
         isOpen: false,
         openTime: '09:00',
-        closeTime: '17:00',
+        closeTime: '05:00',
         openPeriod: 'AM',
         closePeriod: 'PM'
       };
@@ -78,8 +78,53 @@ export default function AddRecyclingCenterScreen({ navigation, route }) {
 
   // Parse existing hours string to structure
   function parseOperatingHours(hoursString) {
-    // For now, return default structure - you can enhance this to parse existing format
-    return initializeHours();
+    if (!hoursString) return initializeHours();
+    
+    try {
+      const hours = {};
+      DAYS_OF_WEEK.forEach(day => {
+        hours[day] = {
+          isOpen: false,
+          openTime: '09:00',
+          closeTime: '05:00',
+          openPeriod: 'AM',
+          closePeriod: 'PM'
+        };
+      });
+      
+      // Parse existing format: "Mon: 09:00 AM - 05:00 PM, Tue: 09:00 AM - 05:00 PM"
+      const dayHours = hoursString.split(', ');
+      dayHours.forEach(dayHour => {
+        const [dayShort, timeRange] = dayHour.split(': ');
+        if (dayShort && timeRange) {
+          const fullDay = DAYS_OF_WEEK.find(d => d.startsWith(dayShort));
+          if (fullDay) {
+            // Handle both "09:00AM-05:00PM", "09:00 AM-05:00 PM" and "09:00 AM - 05:00 PM" formats
+            const [openTime, closeTime] = timeRange.split(/\s*-\s*/);
+            if (openTime && closeTime) {
+              // Handle both "09:00AM" and "09:00 AM" formats
+              const openMatch = openTime.trim().match(/(\d{1,2}:\d{2})\s*(AM|PM)/i);
+              const closeMatch = closeTime.trim().match(/(\d{1,2}:\d{2})\s*(AM|PM)/i);
+              
+              if (openMatch && closeMatch) {
+                hours[fullDay] = {
+                  isOpen: true,
+                  openTime: openMatch[1],
+                  closeTime: closeMatch[1],
+                  openPeriod: openMatch[2].toUpperCase(),
+                  closePeriod: closeMatch[2].toUpperCase()
+                };
+              }
+            }
+          }
+        }
+      });
+      
+      return hours;
+    } catch (error) {
+      console.log('Error parsing hours, using defaults:', error);
+      return initializeHours();
+    }
   }
 
   // Format hours structure to string for database
@@ -89,9 +134,9 @@ export default function AddRecyclingCenterScreen({ navigation, route }) {
     
     const formattedDays = openDays.map(day => {
       const { openTime, closeTime, openPeriod, closePeriod } = operatingHours[day];
-      const openTimeFormatted = `${openTime}${openPeriod}`;
-      const closeTimeFormatted = `${closeTime}${closePeriod}`;
-      return `${day.substring(0, 3)}: ${openTimeFormatted}-${closeTimeFormatted}`;
+      const openTimeFormatted = `${openTime} ${openPeriod}`;
+      const closeTimeFormatted = `${closeTime} ${closePeriod}`;
+      return `${day.substring(0, 3)}: ${openTimeFormatted} - ${closeTimeFormatted}`;
     });
     
     return formattedDays.join(', ');
@@ -147,7 +192,7 @@ export default function AddRecyclingCenterScreen({ navigation, route }) {
     // Validate time format (HH:MM)
     const timeRegex = /^(0[1-9]|1[0-2]):[0-5][0-9]$/;
     if (!timeRegex.test(timeInput)) {
-      Alert.alert('Invalid Time', 'Please enter time in HH:MM format (e.g., 09:30)');
+        Alert.alert('Invalid Time', 'Please enter time in HH:MM format (e.g., 05:00)');
       return;
     }
     
@@ -177,11 +222,11 @@ export default function AddRecyclingCenterScreen({ navigation, route }) {
               style={styles.timeTextInput}
               value={timeInput}
               onChangeText={setTimeInput}
-              placeholder="09:30"
+              placeholder="05:00"
               keyboardType="numeric"
               maxLength={5}
             />
-            <Text style={styles.timeInputHelper}>Format: HH:MM</Text>
+            <Text style={styles.timeInputHelper}>Format: HH:MM (e.g., 05:00)</Text>
           </View>
           
           <View style={styles.periodSection}>
@@ -357,7 +402,7 @@ export default function AddRecyclingCenterScreen({ navigation, route }) {
                       onPress={() => openTimeModal(day, 'openTime')}
                     >
                       <Text style={styles.timeButtonText}>
-                        {operatingHours[day].openTime}{operatingHours[day].openPeriod}
+                        {operatingHours[day].openTime} {operatingHours[day].openPeriod}
                       </Text>
                     </TouchableOpacity>
                     <Text style={styles.timeSeparator}>to</Text>
@@ -366,7 +411,7 @@ export default function AddRecyclingCenterScreen({ navigation, route }) {
                       onPress={() => openTimeModal(day, 'closeTime')}
                     >
                       <Text style={styles.timeButtonText}>
-                        {operatingHours[day].closeTime}{operatingHours[day].closePeriod}
+                        {operatingHours[day].closeTime} {operatingHours[day].closePeriod}
                       </Text>
                     </TouchableOpacity>
                   </View>

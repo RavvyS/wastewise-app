@@ -110,7 +110,7 @@ export default function LocationsScreen({ navigation }) {
   const parseOperatingHours = (hoursString) => {
     if (!hoursString) return [];
     
-    // Parse "Mon: 09:00AM-17:00PM, Tue: 09:00AM-17:00PM" format
+    // Parse "Mon: 09:00 AM - 05:00 PM, Tue: 09:00 AM - 05:00 PM" format
     const dayHours = hoursString.split(', ').map(dayHour => {
       const [day, hours] = dayHour.split(': ');
       return { day: day.trim(), hours: hours ? hours.trim() : '' };

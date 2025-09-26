@@ -5,7 +5,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createStackNavigator } from '@react-navigation/stack';
 import { MaterialIcons } from '@expo/vector-icons';
-import { initDatabase } from '../utils/database';
+import { initDatabase } from '../../database';
 
 // Import your existing screens
 import HomeScreen from '../screens/HomeScreen';
@@ -14,6 +14,8 @@ import EducationScreen from '../screens/EducationScreen';
 import LogsScreen from '../screens/LogsScreen';
 import AddLogScreen from '../screens/AddLogScreen';
 import LogsListScreen from '../screens/LogsListScreen';
+import LocationsScreen from '../screens/LocationsScreen';
+import AddRecyclingCenterScreen from '../screens/locations/AddRecyclingCenterScreen';
 
 // Simple placeholder screens for missing ones
 const WasteKnowledgeScreen = ({ navigation }) => (
@@ -28,15 +30,6 @@ const WasteKnowledgeScreen = ({ navigation }) => (
   </View>
 );
 
-const RecyclingCentersScreen = () => (
-  <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20 }}>
-    <Text style={{ fontSize: 24, marginBottom: 20, textAlign: 'center' }}>📍 Recycling Centers</Text>
-    <Text style={{ textAlign: 'center', color: '#666' }}>
-      Feature coming soon!{'\n\n'}
-      This will show nearby recycling centers and their accepted materials.
-    </Text>
-  </View>
-);
 
 const UserProfileScreen = () => (
   <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20 }}>
@@ -158,8 +151,13 @@ function LocationsStack() {
     >
       <Stack.Screen 
         name="LocationsMain" 
-        component={RecyclingCentersScreen}
+        component={LocationsScreen}
         options={{ headerTitle: 'Recycling Centers' }}
+      />
+      <Stack.Screen 
+        name="AddRecyclingCenter" 
+        component={AddRecyclingCenterScreen}
+        options={{ headerTitle: 'Add Recycling Center' }}
       />
     </Stack.Navigator>
   );

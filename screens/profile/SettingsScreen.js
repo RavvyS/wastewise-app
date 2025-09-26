@@ -263,6 +263,25 @@ export default function SettingsScreen({ navigation }) {
           </SettingItem>
         </View>
 
+        {/* Inquiries Section */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Inquiries</Text>
+          
+          <SettingItem
+            icon="question-answer"
+            title="My Inquiries"
+            subtitle="View and manage your recycling center inquiries"
+            onPress={() => navigation.navigate('Inquiries')}
+          />
+          
+          <SettingItem
+            icon="add-comment"
+            title="Ask New Question"
+            subtitle="Submit a new inquiry to recycling centers"
+            onPress={() => navigation.navigate('AddInquiry')}
+          />
+        </View>
+
         {/* App Preferences */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>App Preferences</Text>

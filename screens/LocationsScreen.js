@@ -13,25 +13,28 @@ import {
 import { MaterialIcons } from '@expo/vector-icons';
 
 // Import utilities and styles
-import { getRecyclingCenters } from '../utils/database';
+import { getAllRecyclingCenters, deleteRecyclingCenter } from '../database';
 import { colors, globalStyles, spacing } from '../styles/globalStyles';
 
 export default function LocationsScreen({ navigation }) {
   const [centers, setCenters] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedFilter, setSelectedFilter] = useState('All');
-  const [sortBy, setSortBy] = useState('distance');
+  const [sortBy, setSortBy] = useState('name');
+  const [expandedHours, setExpandedHours] = useState(new Set());
 
-  const filterOptions = ['All', 'Plastic', 'Paper', 'Glass', 'Electronics', 'Hazardous'];
+  const filterOptions = ['All', 'Plastic', 'Glass', 'Metal', 'Paper', 'Electronics', 'Batteries', 'Organic Waste'];
 
   useEffect(() => {
     loadRecyclingCenters();
-  }, []);
+    const unsubscribe = navigation.addListener('focus', loadRecyclingCenters);
+    return unsubscribe;
+  }, [navigation]);
 
   const loadRecyclingCenters = async () => {
     try {
       setIsLoading(true);
-      const centersData = await getRecyclingCenters();
+      const centersData = await getAllRecyclingCenters();
       setCenters(centersData);
     } catch (error) {
       console.error('Error loading recycling centers:', error);
@@ -44,7 +47,8 @@ export default function LocationsScreen({ navigation }) {
   const filteredAndSortedCenters = centers
     .filter(center => {
       if (selectedFilter === 'All') return true;
-      return center.services.includes(selectedFilter);
+      const services = center.services || [];
+      return services.includes(selectedFilter);
     })
     .sort((a, b) => {
       if (sortBy === 'distance') return a.distance - b.distance;
@@ -75,6 +79,101 @@ export default function LocationsScreen({ navigation }) {
     );
   };
 
+  const handleEdit = (center) => {
+    navigation.navigate('AddRecyclingCenter', { editCenter: center });
+  };
+
+  const handleDelete = (center) => {
+    Alert.alert(
+      'Delete Center',
+      `Are you sure you want to delete "${center.name}"?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { 
+          text: 'Delete', 
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await deleteRecyclingCenter(center.id);
+              loadRecyclingCenters(); // Reload centers
+              Alert.alert('Success', 'Recycling center deleted successfully');
+            } catch (error) {
+              console.error('Error deleting center:', error);
+              Alert.alert('Error', 'Failed to delete recycling center');
+            }
+          }
+        }
+      ]
+    );
+  };
+
+  const parseOperatingHours = (hoursString) => {
+    if (!hoursString) return [];
+    
+    // Parse "Mon: 09:00AM-17:00PM, Tue: 09:00AM-17:00PM" format
+    const dayHours = hoursString.split(', ').map(dayHour => {
+      const [day, hours] = dayHour.split(': ');
+      return { day: day.trim(), hours: hours ? hours.trim() : '' };
+    }).filter(item => item.day && item.hours);
+    
+    return dayHours;
+  };
+
+  const toggleHoursExpansion = (centerId) => {
+    setExpandedHours(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(centerId)) {
+        newSet.delete(centerId);
+      } else {
+        newSet.add(centerId);
+      }
+      return newSet;
+    });
+  };
+
+  const renderOperatingHours = (item) => {
+    if (!item.hours) return null;
+    
+    const dayHours = parseOperatingHours(item.hours);
+    if (dayHours.length === 0) return null;
+    
+    const isExpanded = expandedHours.has(item.id);
+    const displayHours = isExpanded ? dayHours : dayHours.slice(0, 3);
+    const hasMore = dayHours.length > 3;
+    
+    return (
+      <View style={styles.hoursContainer}>
+        <View style={styles.iconContainer}>
+          <MaterialIcons name="access-time" size={16} color={colors.gray} />
+        </View>
+        <View style={styles.hoursContent}>
+          {displayHours.map((dayHour, index) => (
+            <View key={index} style={styles.dayHourRow}>
+              <Text style={styles.dayText}>{dayHour.day}:</Text>
+              <Text style={styles.hoursText}>{dayHour.hours}</Text>
+            </View>
+          ))}
+          
+          {hasMore && (
+            <TouchableOpacity
+              style={styles.moreHoursButton}
+              onPress={() => toggleHoursExpansion(item.id)}
+            >
+              <Text style={styles.moreHoursText}>
+                {isExpanded ? 'Show Less' : `+${dayHours.length - 3} more days`}
+              </Text>
+              <MaterialIcons 
+                name={isExpanded ? 'expand-less' : 'expand-more'} 
+                size={16} 
+                color={colors.primary} 
+              />
+            </TouchableOpacity>
+          )}
+        </View>
+      </View>
+    );
+  };
+
   const renderCenterCard = ({ item }) => (
     <View style={styles.centerCard}>
       <View style={styles.centerHeader}>
@@ -84,40 +183,57 @@ export default function LocationsScreen({ navigation }) {
         </View>
         <View style={styles.centerMeta}>
           <View style={styles.ratingContainer}>
-            <MaterialIcons name="star" size={16} color={colors.accent} />
-            <Text style={styles.ratingText}>{item.rating}</Text>
+            <MaterialIcons name="star" size={16} color="#FFD700" />
+            <Text style={styles.ratingText}>{item.rating || 0}</Text>
           </View>
-          <Text style={styles.distanceText}>{item.distance} miles</Text>
+          <Text style={styles.distanceText}>{item.distance || 0} miles</Text>
         </View>
       </View>
 
       {/* Services */}
-      <View style={styles.servicesContainer}>
-        <Text style={styles.servicesLabel}>Services:</Text>
-        <View style={styles.servicesTags}>
-          {item.services.map((service, index) => (
-            <View key={index} style={styles.serviceTag}>
-              <Text style={styles.serviceTagText}>{service}</Text>
-            </View>
-          ))}
+      {item.services && item.services.length > 0 && (
+        <View style={styles.servicesContainer}>
+          <Text style={styles.servicesLabel}>Services:</Text>
+          <View style={styles.servicesTags}>
+            {item.services.map((service, index) => (
+              <View key={index} style={styles.serviceTag}>
+                <Text style={styles.serviceTagText}>{service}</Text>
+              </View>
+            ))}
+          </View>
         </View>
-      </View>
+      )}
 
       {/* Hours */}
-      <View style={styles.hoursContainer}>
-        <MaterialIcons name="access-time" size={16} color={colors.gray} />
-        <Text style={styles.hoursText}>{item.hours}</Text>
+      {renderOperatingHours(item)}
+
+      {/* Edit and Delete Buttons */}
+      <View style={styles.cardActionsBottom}>
+        <TouchableOpacity
+          style={styles.editButtonLarge}
+          onPress={() => handleEdit(item)}
+        >
+          <MaterialIcons name="edit" size={24} color={colors.primary} />
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.deleteButtonLarge}
+          onPress={() => handleDelete(item)}
+        >
+          <MaterialIcons name="delete" size={24} color={colors.error} />
+        </TouchableOpacity>
       </View>
 
       {/* Action Buttons */}
       <View style={styles.actionButtons}>
-        <TouchableOpacity 
-          style={styles.actionButton}
-          onPress={() => handleCall(item.phone)}
-        >
-          <MaterialIcons name="phone" size={18} color={colors.primary} />
-          <Text style={styles.actionButtonText}>Call</Text>
-        </TouchableOpacity>
+        {item.phone && (
+          <TouchableOpacity 
+            style={styles.actionButton}
+            onPress={() => handleCall(item.phone)}
+          >
+            <MaterialIcons name="phone" size={18} color={colors.primary} />
+            <Text style={styles.actionButtonText}>Call</Text>
+          </TouchableOpacity>
+        )}
         
         <TouchableOpacity 
           style={styles.actionButton}
@@ -126,14 +242,16 @@ export default function LocationsScreen({ navigation }) {
           <MaterialIcons name="directions" size={18} color={colors.secondary} />
           <Text style={[styles.actionButtonText, { color: colors.secondary }]}>Directions</Text>
         </TouchableOpacity>
-        
-        <TouchableOpacity 
-          style={styles.actionButton}
-          onPress={() => alert('Opening website...')}
-        >
-          <MaterialIcons name="language" size={18} color={colors.accent} />
-          <Text style={[styles.actionButtonText, { color: colors.accent }]}>Website</Text>
-        </TouchableOpacity>
+
+        {item.website && (
+          <TouchableOpacity 
+            style={styles.actionButton}
+            onPress={() => alert(`Opening ${item.website}...`)}
+          >
+            <MaterialIcons name="language" size={18} color="#FF9800" />
+            <Text style={[styles.actionButtonText, { color: "#FF9800" }]}>Website</Text>
+          </TouchableOpacity>
+        )}
       </View>
     </View>
   );
@@ -171,7 +289,7 @@ export default function LocationsScreen({ navigation }) {
         </View>
         <TouchableOpacity 
           style={styles.addButton}
-          onPress={() => alert('Add new center feature coming soon!')}
+          onPress={() => navigation.navigate('AddRecyclingCenter')}
         >
           <MaterialIcons name="add" size={24} color="white" />
         </TouchableOpacity>
@@ -305,11 +423,19 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderBottomWidth: 1,
     borderBottomColor: colors.lightGray,
+    height: 50,
+    minHeight: 50,
+    maxHeight: 50,
+    flexShrink: 0,
+    flexGrow: 0,
   },
   
   filterContent: {
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
+    alignItems: 'center',
+    height: 50,
+    flexShrink: 0,
   },
   
   filterChip: {
@@ -342,6 +468,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderBottomWidth: 1,
     borderBottomColor: colors.lightGray,
+    height: 50,
   },
   
   sortLabel: {
@@ -469,13 +596,52 @@ const styles = StyleSheet.create({
   // Hours
   hoursContainer: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     marginBottom: spacing.md,
     gap: spacing.xs,
   },
   
+  iconContainer: {
+    paddingTop: 4, // Align icon with first day text
+  },
+  
+  hoursContent: {
+    flex: 1,
+  },
+  
+  dayHourRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 2,
+    marginBottom: 2,
+  },
+  
+  dayText: {
+    ...globalStyles.textCaption,
+    fontWeight: '600',
+    color: colors.text,
+    minWidth: 40,
+    marginRight: spacing.sm,
+  },
+  
   hoursText: {
     ...globalStyles.textCaption,
+    color: colors.gray,
+  },
+  
+  moreHoursButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: spacing.xs,
+    marginTop: spacing.xs,
+    gap: spacing.xs,
+  },
+  
+  moreHoursText: {
+    ...globalStyles.textCaption,
+    color: colors.primary,
+    fontWeight: '600',
   },
 
   // Action buttons
@@ -500,6 +666,20 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
 
+  // Type badge
+  typeBadge: {
+    backgroundColor: colors.primary,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: 12,
+  },
+  
+  typeText: {
+    ...globalStyles.textSmall,
+    color: 'white',
+    fontWeight: '600',
+  },
+
   // Empty state
   emptyState: {
     alignItems: 'center',
@@ -516,5 +696,65 @@ const styles = StyleSheet.create({
   emptySubtitle: {
     ...globalStyles.textBodySecondary,
     textAlign: 'center',
+  },
+
+  // Card actions at bottom (edit/delete buttons)
+  cardActionsBottom: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: spacing.md,
+    marginTop: spacing.xs,
+    marginBottom: spacing.xs,
+    paddingTop: spacing.xs,
+    paddingBottom: spacing.xs,
+  },
+  
+  editButtonLarge: {
+    padding: spacing.sm,
+    borderRadius: 10,
+    backgroundColor: colors.primaryOpacity,
+    minWidth: 50,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  
+  deleteButtonLarge: {
+    padding: spacing.sm,
+    borderRadius: 10,
+    backgroundColor: colors.errorOpacity || 'rgba(244, 67, 54, 0.1)',
+    minWidth: 50,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  // Accepted items styling
+  acceptedItemTag: {
+    backgroundColor: colors.successOpacity || 'rgba(76, 175, 80, 0.1)',
+  },
+  
+  acceptedItemText: {
+    color: colors.success || '#4CAF50',
+  },
+
+  // More items text
+  moreItemsText: {
+    ...globalStyles.textSmall,
+    color: colors.gray,
+    fontStyle: 'italic',
+    marginTop: spacing.xs,
+  },
+
+  // Notes styling
+  notesContainer: {
+    marginTop: spacing.sm,
+    paddingTop: spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: colors.lightGray,
+  },
+  
+  notesText: {
+    ...globalStyles.textCaption,
+    fontStyle: 'italic',
+    color: colors.gray,
   },
 });

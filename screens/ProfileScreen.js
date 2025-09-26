@@ -130,6 +130,20 @@ export default function ProfileScreen({ navigation }) {
       onPress: () => Alert.alert('Notifications', 'Notification settings coming soon!')
     },
     { 
+      id: 'inquiries', 
+      title: 'Inquiries', 
+      subtitle: 'View and manage your recycling center inquiries',
+      icon: 'question-answer',
+      onPress: () => navigation.navigate('Inquiries')
+    },
+    { 
+      id: 'answer-inquiries', 
+      title: 'Answer Inquiries', 
+      subtitle: 'Respond to user inquiries as staff/admin',
+      icon: 'support-agent',
+      onPress: () => navigation.navigate('AnswerInquiries')
+    },
+    { 
       id: 'privacy', 
       title: 'Privacy & Security', 
       subtitle: 'Control your data and privacy',

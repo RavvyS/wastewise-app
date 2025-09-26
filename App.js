@@ -13,11 +13,17 @@ import WasteLogsScreen from './screens/logs/WasteLogsScreen';
 import KnowledgeHubScreen from './screens/knowledge/KnowledgeHubScreen';
 import LocationsScreen from './screens/locations/LocationsScreen';
 import ProfileScreen from './screens/profile/ProfileScreen';
+import SettingsScreen from './screens/profile/SettingsScreen';
 import CameraScreen from './screens/camera/CameraScreen';
 import AddLogScreen from './screens/logs/AddLogScreen';
+import AddRecyclingCenterScreen from './screens/locations/AddRecyclingCenterScreen';
+import InquiriesScreen from './screens/locations/InquiriesScreen';
+import AddInquiryScreen from './screens/locations/AddInquiryScreen';
+import AnswerInquiriesScreen from './screens/locations/AnswerInquiriesScreen';
+import ComposeAnswerScreen from './screens/locations/ComposeAnswerScreen';
 
 // Import utilities
-import { initDatabase } from './utils/database';
+import { initDatabase } from './database';
 import { colors } from './styles/globalStyles';
 
 const Tab = createBottomTabNavigator();
@@ -60,6 +66,122 @@ function CameraStack() {
         component={CameraScreen}
         options={{ 
           headerTitle: '📷 Scan Item',
+          headerStyle: { backgroundColor: colors.primary },
+          headerTintColor: 'white',
+          headerTitleStyle: { fontWeight: 'bold' }
+        }}
+      />
+    </Stack.Navigator>
+  );
+}
+
+// Stack navigator for Locations (includes AddRecyclingCenter screen)
+function LocationsStack() {
+  return (
+    <Stack.Navigator>
+      <Stack.Screen 
+        name="LocationsMain" 
+        component={LocationsScreen}
+        options={{ 
+          headerTitle: '📍 Recycling Centers',
+          headerStyle: { backgroundColor: colors.primary },
+          headerTintColor: 'white',
+          headerTitleStyle: { fontWeight: 'bold' }
+        }}
+      />
+      <Stack.Screen 
+        name="AddRecyclingCenter" 
+        component={AddRecyclingCenterScreen}
+        options={{ 
+          headerTitle: '📝 Add Recycling Center',
+          headerStyle: { backgroundColor: colors.primary },
+          headerTintColor: 'white',
+          headerTitleStyle: { fontWeight: 'bold' }
+        }}
+      />
+      <Stack.Screen 
+        name="Inquiries" 
+        component={InquiriesScreen}
+        options={{ 
+          headerTitle: '💬 Inquiries',
+          headerStyle: { backgroundColor: colors.primary },
+          headerTintColor: 'white',
+          headerTitleStyle: { fontWeight: 'bold' }
+        }}
+      />
+      <Stack.Screen 
+        name="AddInquiry" 
+        component={AddInquiryScreen}
+        options={{ 
+          headerTitle: '❓ New Inquiry',
+          headerStyle: { backgroundColor: colors.primary },
+          headerTintColor: 'white',
+          headerTitleStyle: { fontWeight: 'bold' }
+        }}
+      />
+    </Stack.Navigator>
+  );
+}
+
+// Stack navigator for Profile (includes Settings and Inquiry screens)
+function ProfileStack() {
+  return (
+    <Stack.Navigator>
+      <Stack.Screen 
+        name="ProfileMain" 
+        component={ProfileScreen}
+        options={{ 
+          headerTitle: '👤 Profile',
+          headerStyle: { backgroundColor: colors.primary },
+          headerTintColor: 'white',
+          headerTitleStyle: { fontWeight: 'bold' }
+        }}
+      />
+      <Stack.Screen 
+        name="Settings" 
+        component={SettingsScreen}
+        options={{ 
+          headerTitle: '⚙️ Settings',
+          headerStyle: { backgroundColor: colors.primary },
+          headerTintColor: 'white',
+          headerTitleStyle: { fontWeight: 'bold' }
+        }}
+      />
+      <Stack.Screen 
+        name="Inquiries" 
+        component={InquiriesScreen}
+        options={{ 
+          headerTitle: '💬 Inquiries',
+          headerStyle: { backgroundColor: colors.primary },
+          headerTintColor: 'white',
+          headerTitleStyle: { fontWeight: 'bold' }
+        }}
+      />
+      <Stack.Screen 
+        name="AddInquiry" 
+        component={AddInquiryScreen}
+        options={{ 
+          headerTitle: '❓ New Inquiry',
+          headerStyle: { backgroundColor: colors.primary },
+          headerTintColor: 'white',
+          headerTitleStyle: { fontWeight: 'bold' }
+        }}
+      />
+      <Stack.Screen 
+        name="AnswerInquiries" 
+        component={AnswerInquiriesScreen}
+        options={{ 
+          headerTitle: '🎯 Answer Inquiries',
+          headerStyle: { backgroundColor: colors.primary },
+          headerTintColor: 'white',
+          headerTitleStyle: { fontWeight: 'bold' }
+        }}
+      />
+      <Stack.Screen 
+        name="ComposeAnswer" 
+        component={ComposeAnswerScreen}
+        options={{ 
+          headerTitle: '✍️ Compose Answer',
           headerStyle: { backgroundColor: colors.primary },
           headerTintColor: 'white',
           headerTitleStyle: { fontWeight: 'bold' }
@@ -163,18 +285,18 @@ function MainTabs() {
       
       <Tab.Screen 
         name="Locations" 
-        component={LocationsScreen}
+        component={LocationsStack}
         options={{ 
-          headerTitle: '📍 Recycling Centers',
+          headerShown: false,
           tabBarLabel: 'Locations',
         }}
       />
       
       <Tab.Screen 
         name="Profile" 
-        component={ProfileScreen}
+        component={ProfileStack}
         options={{ 
-          headerTitle: '👤 Profile',
+          headerShown: false,
           tabBarLabel: 'Profile',
         }}
       />
